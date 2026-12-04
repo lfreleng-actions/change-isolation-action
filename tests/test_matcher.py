@@ -170,7 +170,7 @@ def _assert_same(patterns: Sequence[str], paths: Sequence[str]) -> None:
         return
     diff = [
         (path, want, got)
-        for path, want, got in zip(paths, expected, actual)
+        for path, want, got in zip(paths, expected, actual, strict=True)
         if want != got
     ]
     assert not diff, f"{patterns!r}: (path, pathspec, ours) {diff}"
