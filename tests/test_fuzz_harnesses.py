@@ -29,19 +29,19 @@ def test_escaping_seed(seed: bytes) -> None:
 
 def test_harnesses_bound_repeated_wildcards() -> None:
     pattern = "*a" * 24 + "b"
-    assert fuzz_matcher._bounded_patterns(pattern.encode())[0] == "*"
+    assert fuzz_matcher._bounded_patterns(pattern.encode())[0] == "*"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     fuzz_matcher.check_input(pattern.encode() + b"\0" + b"a" * 128)
-    assert fuzz_inputs._limit_pattern(pattern) == "*"
+    assert fuzz_inputs._limit_pattern(pattern) == "*"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     fuzz_inputs.check_input(b"a" * 128 + b"\0" + pattern.encode())
 
     components = "/".join(["*a*a"] * 15 + ["b"])
-    bounded = fuzz_matcher._bounded_patterns(components.encode())[0]
+    bounded = fuzz_matcher._bounded_patterns(components.encode())[0]  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     assert sum(segment.count("*") for segment in bounded.split("/")) <= (
         fuzz_matcher.MAX_WILDCARDS_PER_PATTERN
     )
     adversarial_path = "/".join(["a" * 15] * 15 + ["a"])
     fuzz_matcher.check_input(components.encode() + b"\0" + adversarial_path.encode())
-    bounded = fuzz_inputs._limit_pattern(components)
+    bounded = fuzz_inputs._limit_pattern(components)  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     assert sum(segment.count("*") for segment in bounded.split("/")) <= (
         fuzz_inputs.MAX_WILDCARDS_PER_PATTERN
     )
@@ -52,15 +52,15 @@ def test_matcher_bounds_combined_pattern_and_path_cost() -> None:
     pattern = b"*a*a*a/*a*a*ab"
     path = b"a" * 126 + b"/" + b"a" * 126
 
-    bounded_pattern = fuzz_matcher._bounded_patterns(pattern)[0]
-    bounded_path = fuzz_matcher._bounded_paths(path)[0]
+    bounded_pattern = fuzz_matcher._bounded_patterns(pattern)[0]  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
+    bounded_path = fuzz_matcher._bounded_paths(path)[0]  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     assert bounded_pattern.count("*") <= fuzz_matcher.MAX_WILDCARDS_PER_PATTERN
     assert len(bounded_path) <= fuzz_matcher.MAX_PATH_LENGTH
     assert len(bounded_path.split("/")) <= fuzz_matcher.MAX_PATH_SEGMENTS
     fuzz_matcher.check_input(pattern + b"\0" + path)
 
-    bounded_pattern = fuzz_inputs._limit_pattern(pattern.decode())
-    bounded_path = fuzz_inputs._limit_path(path.decode())
+    bounded_pattern = fuzz_inputs._limit_pattern(pattern.decode())  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
+    bounded_path = fuzz_inputs._limit_path(path.decode())  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     assert bounded_pattern.count("*") <= fuzz_inputs.MAX_WILDCARDS_PER_PATTERN
     assert len(bounded_path) <= fuzz_inputs.MAX_PATH_LENGTH
     assert len(bounded_path.split("/")) <= fuzz_inputs.MAX_PATH_SEGMENTS
@@ -69,28 +69,28 @@ def test_matcher_bounds_combined_pattern_and_path_cost() -> None:
 
 def test_matcher_oracles_reject_wrong_results() -> None:
     with pytest.raises(AssertionError):
-        fuzz_matcher._assert_compile_classification("", False, False)
+        fuzz_matcher._assert_compile_classification("", False, False)  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_matcher._assert_compile_classification("", False, True)
+        fuzz_matcher._assert_compile_classification("", False, True)  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_matcher._assert_compile_classification("# comment", False, True)
+        fuzz_matcher._assert_compile_classification("# comment", False, True)  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_matcher._assert_rejections_match(True, False)
+        fuzz_matcher._assert_rejections_match(True, False)  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_matcher._assert_match_results([True], [False])
+        fuzz_matcher._assert_match_results([True], [False])  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
 
 
 def test_input_oracles_reject_wrong_results() -> None:
     with pytest.raises(AssertionError):
-        fuzz_inputs._assert_patterns("a\n", ["b"])
+        fuzz_inputs._assert_patterns("a\n", ["b"])  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_inputs._assert_parse_observation("safe\n", False, ["wrong"])
+        fuzz_inputs._assert_parse_observation("safe\n", False, ["wrong"])  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_inputs._assert_parse_observation("bad\tpath", False, ["bad\tpath"])
+        fuzz_inputs._assert_parse_observation("bad\tpath", False, ["bad\tpath"])  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_inputs._assert_parse_observation("safe\0pattern", False, ["safe"])
+        fuzz_inputs._assert_parse_observation("safe\0pattern", False, ["safe"])  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_inputs._assert_build_spec_outcome(
+        fuzz_inputs._assert_build_spec_outcome(  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
             True,
             fuzz_inputs.gitignore_matcher.GitIgnoreMatcher.from_lines(["safe"]),
             None,
@@ -106,15 +106,15 @@ def test_input_oracles_reject_wrong_results() -> None:
     )
     wrong = replace(expected, isolated=True)
     with pytest.raises(AssertionError):
-        fuzz_inputs._assert_classification(changed, [True, False], wrong)
+        fuzz_inputs._assert_classification(changed, [True, False], wrong)  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
 
 
 def test_escaping_oracles_reject_wrong_results() -> None:
     with pytest.raises(AssertionError):
-        fuzz_escaping._assert_data_escape("line\nbreak", "line\nbreak")
+        fuzz_escaping._assert_data_escape("line\nbreak", "line\nbreak")  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_escaping._assert_property_escape("a:b", "a:b")
+        fuzz_escaping._assert_property_escape("a:b", "a:b")  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_escaping._assert_table_cell("left|right")
+        fuzz_escaping._assert_table_cell("left|right")  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
     with pytest.raises(AssertionError):
-        fuzz_escaping._assert_code_span("`", "`` `x` ``")
+        fuzz_escaping._assert_code_span("`", "`` `x` ``")  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.

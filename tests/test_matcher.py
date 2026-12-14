@@ -182,7 +182,7 @@ def _assert_same(patterns: Sequence[str], paths: Sequence[str]) -> None:
 
 
 @pytest.mark.parametrize("pattern", PATTERNS + REJECTED)
-def test_single_pattern_matches_pathspec(pattern):
+def test_single_pattern_matches_pathspec(pattern: str) -> None:
     _assert_same([pattern], PATHS)
     _assert_same(["!" + pattern], PATHS)
 
@@ -260,17 +260,19 @@ def _matches(patterns: Sequence[str], path: str) -> bool:
         (["/INFO.yaml"], "/INFO.yaml", True),
     ],
 )
-def test_documented_semantics(patterns, path, expected):
+def test_documented_semantics(patterns: list[str], path: str, expected: bool) -> None:
     assert _matches(patterns, path) is expected
 
 
 @pytest.mark.parametrize("pattern", REJECTED)
-def test_invalid_pattern_is_rejected(pattern):
+def test_invalid_pattern_is_rejected(pattern: str) -> None:
     with pytest.raises(ci.PatternError, match="invalid pattern"):
         ci.GitIgnoreMatcher.from_lines([pattern])
 
 
-def test_main_reports_invalid_pattern(tmp_path, monkeypatch, capsys):
+def test_main_reports_invalid_pattern(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
     monkeypatch.setenv("INPUT_PATHS", "/INFO.yaml\nsrc\\")
@@ -302,7 +304,9 @@ SEPARATOR_CASES = [
 
 
 @pytest.mark.parametrize(("patterns", "path"), SEPARATOR_CASES)
-def test_native_separators_match_pathspec(monkeypatch, patterns, path):
+def test_native_separators_match_pathspec(
+    monkeypatch: pytest.MonkeyPatch, patterns: list[str], path: str
+) -> None:
     monkeypatch.setattr(gitignore_matcher, "NATIVE_SEPARATORS", WINDOWS_SEPARATORS)
     expected = PathSpec.from_lines("gitignore", patterns).match_file(
         path, separators=WINDOWS_SEPARATORS
@@ -310,7 +314,9 @@ def test_native_separators_match_pathspec(monkeypatch, patterns, path):
     assert ci.GitIgnoreMatcher.from_lines(patterns).match_file(path) is expected
 
 
-def test_native_separators_cannot_hide_a_mixed_change(monkeypatch):
+def test_native_separators_cannot_hide_a_mixed_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # The reported case: a Windows-style in-scope path beside an
     # out-of-scope one must not pass as an untriggered, isolated change.
     monkeypatch.setattr(gitignore_matcher, "NATIVE_SEPARATORS", WINDOWS_SEPARATORS)
@@ -339,7 +345,7 @@ def test_backslash_stays_literal_on_posix():
 # --------------------------------------------------------------------------
 
 
-def test_script_runs_without_site_packages(tmp_path):
+def test_script_runs_without_site_packages(tmp_path: Path) -> None:
     # Mirrors the action: isolated mode, and -S keeps pathspec out of reach.
     env = {
         "PATH": os.environ.get("PATH", ""),
