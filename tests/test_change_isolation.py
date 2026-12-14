@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ def test_parse_patterns_strips_and_drops_blanks():
     assert ci.parse_patterns(raw) == ["/INFO.yaml", ".github/**"]
 
 
-def classify(files, patterns):
+def classify(files: Sequence[str], patterns: Sequence[str]) -> ci.Result:
     return ci.classify(files, ci.build_spec(patterns))
 
 
@@ -138,7 +139,7 @@ def test_parse_changed_files_empty_input_yields_empty_list():
 @pytest.mark.parametrize(
     "bad", ["a\tb.txt", "a\x00b", "a\x1b[31mb", "a\x7fb", "a\x85b"]
 )
-def test_parse_changed_files_refuses_control_characters(bad):
+def test_parse_changed_files_refuses_control_characters(bad: str) -> None:
     with pytest.raises(ci.IsolationError, match="line 2"):
         ci.parse_changed_files(f"INFO.yaml\n{bad}\n")
 
@@ -154,8 +155,8 @@ def test_parse_changed_files_refuses_control_characters(bad):
         ("0", True, False),
     ],
 )
-def test_as_bool(value, default, expected):
-    assert ci._as_bool(value, default=default) is expected
+def test_as_bool(value: str, default: bool, expected: bool) -> None:
+    assert ci._as_bool(value, default=default) is expected  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
 
 
 # --------------------------------------------------------------------------
@@ -163,7 +164,9 @@ def test_as_bool(value, default, expected):
 # --------------------------------------------------------------------------
 
 
-def test_write_outputs_multiline_violations(tmp_path, monkeypatch):
+def test_write_outputs_multiline_violations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     result = ci.Result(
@@ -184,7 +187,9 @@ def test_write_outputs_multiline_violations(tmp_path, monkeypatch):
     assert f"violating-files<<{delimiter}\na\nb\n{delimiter}\n" in content
 
 
-def test_write_outputs_includes_changed_files(tmp_path, monkeypatch):
+def test_write_outputs_includes_changed_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     result = ci.Result(
@@ -203,7 +208,9 @@ def test_write_outputs_includes_changed_files(tmp_path, monkeypatch):
     )
 
 
-def test_write_outputs_empty_changed_files(tmp_path, monkeypatch):
+def test_write_outputs_empty_changed_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     ci.write_outputs(ci.Result(triggered=False, isolated=True))
@@ -258,10 +265,10 @@ def test_render_summary_escapes_pipes_in_patterns():
 def test_code_span_handles_embedded_backticks():
     # A backtick run in the value must not terminate the code span; the
     # delimiter grows beyond the longest run and edge backticks get padded.
-    assert ci._code_span("plain") == "`plain`"
-    assert ci._code_span("a`b") == "``a`b``"
-    assert ci._code_span("a``b") == "```a``b```"
-    assert ci._code_span("`edge`") == "`` `edge` ``"
+    assert ci._code_span("plain") == "`plain`"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
+    assert ci._code_span("a`b") == "``a`b``"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
+    assert ci._code_span("a``b") == "```a``b```"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
+    assert ci._code_span("`edge`") == "`` `edge` ``"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
 
 
 def test_render_summary_survives_backticks_in_patterns_and_files():
@@ -276,7 +283,9 @@ def test_render_summary_survives_backticks_in_patterns_and_files():
     assert "- ``weird`file.txt``" in summary
 
 
-def test_emit_returns_failure_and_annotation(capsys):
+def test_emit_returns_failure_and_annotation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     result = ci.Result(
         triggered=True, isolated=False, matched=["INFO.yaml"], violating=["README.md"]
     )
@@ -286,7 +295,9 @@ def test_emit_returns_failure_and_annotation(capsys):
     assert "::error file=README.md::" in captured
 
 
-def test_emit_warns_without_failing_when_disabled(capsys):
+def test_emit_warns_without_failing_when_disabled(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     result = ci.Result(
         triggered=True, isolated=False, matched=["INFO.yaml"], violating=["README.md"]
     )
@@ -297,11 +308,13 @@ def test_emit_warns_without_failing_when_disabled(capsys):
 
 
 def test_escape_helpers_cover_command_metacharacters():
-    assert ci._escape_data("100%\nx\r") == "100%25%0Ax%0D"
-    assert ci._escape_property("a:b,c%") == "a%3Ab%2Cc%25"
+    assert ci._escape_data("100%\nx\r") == "100%25%0Ax%0D"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
+    assert ci._escape_property("a:b,c%") == "a%3Ab%2Cc%25"  # pyright: ignore[reportPrivateUsage]  # Intentional white-box test.
 
 
-def test_emit_escapes_annotation_special_chars(capsys):
+def test_emit_escapes_annotation_special_chars(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     nasty = "a,b:c%d.txt"
     result = ci.Result(
         triggered=True, isolated=False, matched=["INFO.yaml"], violating=[nasty]
@@ -344,7 +357,9 @@ def repo(tmp_path: Path) -> Path:
     return repo
 
 
-def test_get_changed_files_single_commit(repo, monkeypatch):
+def test_get_changed_files_single_commit(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (repo / "INFO.yaml").write_text("project: y\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "change")
@@ -352,14 +367,18 @@ def test_get_changed_files_single_commit(repo, monkeypatch):
     assert ci.get_changed_files("HEAD~1") == ["INFO.yaml"]
 
 
-def test_validate_base_ref_rejects_missing(repo, monkeypatch):
+def test_validate_base_ref_rejects_missing(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Only the root commit exists, so HEAD~1 cannot resolve.
     monkeypatch.chdir(repo)
     with pytest.raises(ci.IsolationError):
         ci.validate_base_ref("HEAD~1")
 
 
-def test_validate_base_ref_reports_non_repo(tmp_path, monkeypatch):
+def test_validate_base_ref_reports_non_repo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # A directory that is not a git work tree should point at actions/checkout
     # rather than blaming the base-ref or fetch-depth.
     outside = tmp_path / "not-a-repo"
@@ -369,7 +388,9 @@ def test_validate_base_ref_reports_non_repo(tmp_path, monkeypatch):
         ci.validate_base_ref("HEAD~1")
 
 
-def test_main_passes_for_isolated_info_change(repo, monkeypatch):
+def test_main_passes_for_isolated_info_change(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (repo / "INFO.yaml").write_text("project: y\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "change")
@@ -380,7 +401,9 @@ def test_main_passes_for_isolated_info_change(repo, monkeypatch):
     assert ci.main() == 0
 
 
-def test_main_fails_for_combined_change(repo, monkeypatch):
+def test_main_fails_for_combined_change(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (repo / "INFO.yaml").write_text("project: y\n", encoding="utf-8")
     (repo / "README.md").write_text("changed\n", encoding="utf-8")
     _git(repo, "add", "-A")
@@ -390,7 +413,7 @@ def test_main_fails_for_combined_change(repo, monkeypatch):
     assert ci.main() == 1
 
 
-def test_main_requires_paths(repo, monkeypatch):
+def test_main_requires_paths(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(repo)
     monkeypatch.setenv("INPUT_PATHS", "   ")
     assert ci.main() == 1
@@ -401,8 +424,8 @@ def test_main_requires_paths(repo, monkeypatch):
 # --------------------------------------------------------------------------
 
 
-def _forbid_git(monkeypatch):
-    def fail(args):
+def _forbid_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(args: Sequence[str]) -> None:
         raise AssertionError(f"git must not run with changed-files set: {args}")
 
     monkeypatch.setattr(ci, "_run_git", fail)
@@ -418,7 +441,9 @@ def _output_value(path: Path, name: str) -> str:
     return match.group(2)
 
 
-def test_main_uses_changed_files_without_git(tmp_path, monkeypatch):
+def test_main_uses_changed_files_without_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # No work tree and an unresolvable base-ref: the input alone decides.
     outside = tmp_path / "not-a-repo"
     outside.mkdir()
@@ -438,7 +463,9 @@ def test_main_uses_changed_files_without_git(tmp_path, monkeypatch):
     assert "`base-ref` unused" in summary.read_text(encoding="utf-8")
 
 
-def test_main_changed_files_take_precedence_over_base_ref(repo, monkeypatch, tmp_path):
+def test_main_changed_files_take_precedence_over_base_ref(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     # git would report a combined change; the supplied list is isolated.
     (repo / "INFO.yaml").write_text("project: y\n", encoding="utf-8")
     (repo / "README.md").write_text("changed\n", encoding="utf-8")
@@ -453,7 +480,9 @@ def test_main_changed_files_take_precedence_over_base_ref(repo, monkeypatch, tmp
     assert ci.main() == 0
 
 
-def test_main_refuses_control_characters_in_changed_files(tmp_path, monkeypatch):
+def test_main_refuses_control_characters_in_changed_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     _forbid_git(monkeypatch)
     out = tmp_path / "out"
@@ -464,7 +493,9 @@ def test_main_refuses_control_characters_in_changed_files(tmp_path, monkeypatch)
     assert not out.exists()
 
 
-def test_main_blank_changed_files_falls_back_to_git(repo, monkeypatch, tmp_path):
+def test_main_blank_changed_files_falls_back_to_git(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     (repo / "INFO.yaml").write_text("project: y\n", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "change")
@@ -497,7 +528,9 @@ def _commit_files(repo: Path, *names: str | bytes) -> None:
     _git(repo, "commit", "-q", "-m", "change")
 
 
-def _run_main(repo: Path, monkeypatch, tmp_path: Path, paths: str) -> int:
+def _run_main(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, paths: str
+) -> int:
     monkeypatch.chdir(repo)
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
     monkeypatch.setenv("INPUT_PATHS", paths)
@@ -515,7 +548,9 @@ def _scalar_output(path: Path, name: str) -> str:
     return match.group(1)
 
 
-def test_main_plain_path_in_scope(repo, monkeypatch, tmp_path):
+def test_main_plain_path_in_scope(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _commit_files(repo, "docs/plain.md")
     assert _run_main(repo, monkeypatch, tmp_path, "docs/**") == 0
     out = tmp_path / "out"
@@ -528,7 +563,9 @@ def test_main_plain_path_in_scope(repo, monkeypatch, tmp_path):
     ["docs/café.md", 'docs/say "hi".md', "docs/back\\slash.md"],
     ids=["non-ascii", "double-quote", "backslash"],
 )
-def test_main_quoted_path_in_scope(repo, monkeypatch, tmp_path, name):
+def test_main_quoted_path_in_scope(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str
+) -> None:
     _commit_files(repo, name)
     assert _run_main(repo, monkeypatch, tmp_path, "docs/**") == 0
     out = tmp_path / "out"
@@ -537,7 +574,9 @@ def test_main_quoted_path_in_scope(repo, monkeypatch, tmp_path, name):
     assert _output_value(out, "changed-files") == f"{name}\n"
 
 
-def test_main_quoted_path_mixed_with_plain_is_isolated(repo, monkeypatch, tmp_path):
+def test_main_quoted_path_mixed_with_plain_is_isolated(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     _commit_files(repo, "docs/plain.md", "docs/café.md")
     assert _run_main(repo, monkeypatch, tmp_path, "docs/**") == 0
     out = tmp_path / "out"
@@ -546,7 +585,12 @@ def test_main_quoted_path_mixed_with_plain_is_isolated(repo, monkeypatch, tmp_pa
     assert _output_value(out, "violating-files") == ""
 
 
-def test_main_reports_real_path_for_violation(repo, monkeypatch, tmp_path, capsys):
+def test_main_reports_real_path_for_violation(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     _commit_files(repo, "docs/plain.md", "src/café.py")
     assert _run_main(repo, monkeypatch, tmp_path, "docs/**") == 1
     out = tmp_path / "out"
@@ -561,8 +605,12 @@ def test_main_reports_real_path_for_violation(repo, monkeypatch, tmp_path, capsy
     "name", ["docs/tab\there.md", "docs/new\nline.md"], ids=["tab", "newline"]
 )
 def test_main_refuses_control_characters_from_git(
-    repo, monkeypatch, tmp_path, capsys, name
-):
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+) -> None:
     _commit_files(repo, name)
     assert _run_main(repo, monkeypatch, tmp_path, "docs/**") == 1
     assert not (tmp_path / "out").exists()
@@ -577,7 +625,12 @@ def test_main_refuses_control_characters_from_git(
     not sys.platform.startswith("linux"),
     reason="needs a file system that accepts non-UTF-8 file names",
 )
-def test_main_refuses_invalid_utf8_from_git(repo, monkeypatch, tmp_path, capsys):
+def test_main_refuses_invalid_utf8_from_git(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     _commit_files(repo, b"docs/bad\xff.md")
     assert _run_main(repo, monkeypatch, tmp_path, "docs/**") == 1
     assert not (tmp_path / "out").exists()
