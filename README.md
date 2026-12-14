@@ -175,6 +175,12 @@ with non-ASCII characters, quotes or backslashes. A Git-derived path that
 contains a control character, or that is not valid UTF-8, fails the step:
 the newline-separated outputs cannot carry it intact.
 
+The `fuzz/` harnesses exercise the path matcher, changed-file parsing and
+classification, and output escaping. Run one with Atheris, for example
+`python3 fuzz/fuzz_matcher.py -max_total_time=60`; the harness includes its
+own small seed corpus. The normal test suite replays those seeds without
+Atheris.
+
 ## Licensing
 
 Apache-2.0 covers the action, with one exception.
